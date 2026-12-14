@@ -3,7 +3,7 @@ import { Font, Text, View, StyleSheet } from "@react-pdf/renderer";
 import moment from "moment";
 
 const HCAtenciones = ({ paciente, vistaPdf, periodo }) => {
-  const [atenciones, setAtenciones] = useState(paciente?.atenciones || []);
+  const [atenciones] = useState(paciente?.atenciones || []);
 
   Font.register({
     family: "Lato Bold",

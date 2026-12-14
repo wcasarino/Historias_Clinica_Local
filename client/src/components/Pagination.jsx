@@ -23,6 +23,7 @@ const Paginate = ({ page }) => {
       }
       setContextVolver({ ...contextVolver, page: page, volver: false });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   return (

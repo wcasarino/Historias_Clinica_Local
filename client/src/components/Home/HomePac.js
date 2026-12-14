@@ -179,6 +179,7 @@ const HomePac = () => {
     if (anos?.length === 0) {
       buscarAnos();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleChange = (event, newValue) => {

@@ -6,6 +6,7 @@ import thunk from "redux-thunk";
 
 import { VolverContextProvider } from "./contexts/volverContext";
 import { CalendarioContextProvider } from "./contexts/CalendarioContext";
+import { ColorModeContextProvider } from "./contexts/ColorModeContext";
 import { reducers } from "./reducers";
 import App from "./App";
 import "./index.css";
@@ -16,7 +17,9 @@ ReactDOM.render(
   <Provider store={store}>
     <VolverContextProvider>
       <CalendarioContextProvider>
-        <App />
+        <ColorModeContextProvider>
+          <App />
+        </ColorModeContextProvider>
       </CalendarioContextProvider>
     </VolverContextProvider>
   </Provider>,

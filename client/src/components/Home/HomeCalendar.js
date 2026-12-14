@@ -140,6 +140,7 @@ const HomeCalendar = () => {
         ","
       )}&practicas=${practicas.join(",")}`
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, tags, diagnosticos, practicas]);
 
   const StyledToggleButtonGroup = styled(ToggleButtonGroup)(({ theme }) => ({

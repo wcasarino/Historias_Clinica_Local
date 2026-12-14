@@ -42,6 +42,7 @@ const Atenciones = () => {
 
   useEffect(() => {
     setContextVolver({ ...contextVolver, page: page || 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   if (!atenciones.length && !isLoading) return "No hay atenciones";

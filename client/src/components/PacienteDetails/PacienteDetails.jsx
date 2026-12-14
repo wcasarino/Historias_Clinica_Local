@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Paper,
   Typography,
@@ -27,6 +27,8 @@ import SmokingRoomsIcon from "@mui/icons-material/SmokingRooms";
 import PsychologyIcon from "@mui/icons-material/Psychology";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import TodayIcon from '@mui/icons-material/Today';
+import MicIcon from '@mui/icons-material/Mic';
+import StopIcon from '@mui/icons-material/Stop';
 import Checkbox from "@mui/material/Checkbox";
 import { useParams, useNavigate } from "react-router-dom";
 import { BlobProvider } from "@react-pdf/renderer";
@@ -41,6 +43,7 @@ import {
 } from "../../actions/pacientes";
 import { getCalendarioProximo } from "../../actions/calendarioProximo";
 import useStyles from "./styles";
+import DictadoButton from "../DictadoButton";
 import { PacienteDoc } from "../../constants/pacienteDoc";
 
 import Personal from "./DatosPaciente/Personal";
@@ -70,7 +73,7 @@ const PacienteDetails = () => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const locale = moment.locale("es");
+  moment.locale("es");
 
   const {
     vista,
@@ -114,6 +117,9 @@ const PacienteDetails = () => {
   });
 
   const [resumen, setResumen] = useState("nadaW");
+  const resumenRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const [listeningResumen, setListeningResumen] = useState(false);
   const [proximaAtencion, setProximaAtencion] = useState(null);
   const [btnBuscar, setBtnBuscar] = useState(false);
   const [btnCalendarioProximo, setBtnCalendarioProximo] = useState(false)
@@ -123,11 +129,13 @@ const PacienteDetails = () => {
 
   useEffect( () => {
      dispatch(getCalendarioProximo());
+     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
   useEffect(() => {
      dispatch(getPaciente(id));
+     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   useEffect(() => {
@@ -136,6 +144,24 @@ const PacienteDetails = () => {
       paciente.proximaAtencion ? setProximaAtencion(paciente.proximaAtencion) : setProximaAtencion(null)
     }
   }, [paciente]);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      }
+    };
+  }, []);
+
+  // Auto-guardar resumen clínico (debounce) al modificar/dictar
+  useEffect(() => {
+    if (resumen === "nadaW") return;
+    const timer = setTimeout(() => {
+      dispatch(resumenPaciente(resumen, id));
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [resumen, dispatch, id]);
 
   if (!paciente) {
     return null;
@@ -155,26 +181,89 @@ const PacienteDetails = () => {
     },
   }));
 
-  const handleClick = async () => {
-    if (resumen !== "nadaW") {
-      await dispatch(resumenPaciente(resumen, id));
-    }
-    if (proximaAtencion && !isNaN(moment(proximaAtencion))) {
-      await dispatch(proximaAtencionPaciente(proximaAtencion, id));
-      await dispatch(getCalendarioProximo());
-    } else {
-      if (!proximaAtencion) {
-        await dispatch(proximaAtencionPaciente(proximaAtencion, id));
-        await dispatch(getCalendarioProximo());
-      }
-    }
-    setBtnBuscar(false);
-  };
+
 
   const handleResumen = (e) => {
     e.preventDefault();
     setResumen(e.target.value);
     setBtnBuscar(true);
+  };
+
+  const stopDictadoResumen = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.onend = null;
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+    setListeningResumen(false);
+  };
+
+  const startDictadoResumen = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      swal("Dictado no disponible", "Tu navegador no soporta reconocimiento de voz.", "warning");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "es-AR";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+      }
+      transcript = transcript.trim();
+      if (!transcript) return;
+
+      const input = resumenRef.current;
+      const current = input
+        ? input.value
+        : resumen !== "nadaW"
+        ? resumen || ""
+        : pacienteData?.resumen || "";
+      const start = input && typeof input.selectionStart === "number" ? input.selectionStart : current.length;
+      const end = input && typeof input.selectionEnd === "number" ? input.selectionEnd : current.length;
+      const before = current.slice(0, start);
+      const after = current.slice(end);
+      const needsSpaceBefore = before.length > 0 && !/\s$/.test(before);
+      const insertion = (needsSpaceBefore ? " " : "") + transcript;
+      const next = before + insertion + after;
+
+      setResumen(next);
+      setBtnBuscar(true);
+
+      const pos = before.length + insertion.length;
+      requestAnimationFrame(() => {
+        if (input) {
+          input.focus();
+          input.setSelectionRange(pos, pos);
+        }
+      });
+    };
+
+    recognition.onerror = () => {
+      recognitionRef.current = null;
+      setListeningResumen(false);
+    };
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setListeningResumen(false);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+    setListeningResumen(true);
+  };
+
+  const handleDictadoResumen = () => {
+    if (listeningResumen) {
+      stopDictadoResumen();
+    } else {
+      startDictadoResumen();
+    }
   };
 
   const volverPag = () => {
@@ -721,9 +810,16 @@ const PacienteDetails = () => {
                   )}
                 </Grid>
               </div>
-              <Typography gutterBottom variant="h6">
-                Escribe un Resumen Clínico:
-              </Typography>
+              <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 1 }}>
+                <Typography variant="h6">
+                  Escribe un Resumen Clínico:
+                </Typography>
+                <DictadoButton
+                  listening={listeningResumen}
+                  onClick={handleDictadoResumen}
+                  label="resumen clínico"
+                />
+              </Stack>
               <Stack
                 direction={{ xs: "column", sm: "column", md: "row" }}
                 spacing={{ xs: 1, sm: 2, md: 4 }}
@@ -734,10 +830,10 @@ const PacienteDetails = () => {
                   variant="outlined"
                   label="Resumen Clínico"
                   multiline
+                  inputRef={resumenRef}
                   value={resumen !== "nadaW" ? resumen : pacienteData?.resumen}
                   onChange={handleResumen}
                 />
-
               </Stack>
 
               <Stack direction={{ xs: "column", sm: "row" }}
@@ -770,6 +866,13 @@ const PacienteDetails = () => {
                   onChange={(newValue) => {
                     setProximaAtencion(newValue);
                     setBtnBuscar(true);
+                    if (newValue && !isNaN(moment(newValue))) {
+                      dispatch(proximaAtencionPaciente(newValue, id));
+                      dispatch(getCalendarioProximo());
+                    } else if (!newValue) {
+                      dispatch(proximaAtencionPaciente(newValue, id));
+                      dispatch(getCalendarioProximo());
+                    }
                   }}
                   renderInput={(params) => <TextField {...params} />}
                 />
@@ -863,19 +966,7 @@ const PacienteDetails = () => {
                 </Stack>
                   </>
                 }
-                
-              <div style={{ width: "100%", marginBottom: "20px" }}>
-                <Button
-                  style={{ marginTop: "10px" }}
-                  disabled={!btnBuscar}
-                  variant="contained"
-                  onClick={handleClick}
-                  color="primary"
-                  fullWidth
-                >
-                  Guardar Resumen y/o Próxima Atención
-                </Button>
-              </div>
+
             </div>
           </Grid>
         </Grid>

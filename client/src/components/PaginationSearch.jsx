@@ -26,7 +26,6 @@ const Paginate = ({ page }) => {
   } = contextVolver;
 
   const search = searchQuery ? searchQuery : "";
-  const user = JSON.parse(localStorage.getItem("profile"));
 
   useEffect(() => {
     if (page) {
@@ -64,6 +63,7 @@ const Paginate = ({ page }) => {
         volver: false,
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     search,
     tags,

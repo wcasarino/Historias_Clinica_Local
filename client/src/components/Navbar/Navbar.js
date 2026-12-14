@@ -7,6 +7,8 @@ import {
   Button,
   Tab,
   Box,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -17,6 +19,8 @@ import TabList from "@mui/lab/TabList";
 import { styled, alpha } from "@mui/material/styles";
 import { Menu, MenuItem } from "@mui/material";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import LightModeIcon from "@mui/icons-material/LightMode";
 
 import * as actionType from "../../constants/actionTypes";
 import useStyles from "./styles";
@@ -26,6 +30,7 @@ import { useVolverContext } from "../../contexts/volverContext";
 import { getAllPacientes } from "../../actions/pacientes";
 import ExcelPacientes from "../../helpers/ExcelPacientes";
 import ExcelAtenciones from "../../helpers/ExcelAtenciones";
+import { useColorMode } from "../../contexts/ColorModeContext";
 
 const Navbar = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem("profile")));
@@ -34,10 +39,10 @@ const Navbar = () => {
   const navigate = useNavigate();
   const classes = useStyles();
   const { contextVolver, setContextVolver } = useVolverContext();
+  const { mode, toggleColorMode } = useColorMode();
   const [value, setValue] = React.useState(contextVolver.menu);
   const [anchorEl, setAnchorEl] = React.useState(null);
   const open = Boolean(anchorEl);
-  const [expoValue, setExpoValue] = useState(null);
 
   const StyledMenu = styled((props) => (
     <Menu
@@ -62,7 +67,9 @@ const Navbar = () => {
           ? "rgb(55, 65, 81)"
           : theme.palette.grey[300],
       boxShadow:
-        "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 0px 0px 1px, rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.05) 0px 4px 6px -2px",
+        theme.palette.mode === "light"
+          ? "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 0px 0px 1px, rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.05) 0px 4px 6px -2px"
+          : "rgba(0, 0, 0, 0.4) 0px 0px 0px 1px, rgba(0, 0, 0, 0.4) 0px 10px 15px -3px, rgba(0, 0, 0, 0.3) 0px 4px 6px -2px",
       "& .MuiMenu-list": {
         padding: "4px 0",
       },
@@ -138,6 +145,7 @@ const Navbar = () => {
   useEffect(() => {
     console.log("NAV ANO");
     buscarAnos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -147,6 +155,7 @@ const Navbar = () => {
       if (decodedToken.exp * 10000 < new Date().getTime()) logout();
     }
     setUser(JSON.parse(localStorage.getItem("profile")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location]);
 
   const handleClickPac = async () => {
@@ -213,7 +222,6 @@ const Navbar = () => {
 
   const handleMenuItemClick = async (index) => {
     setAnchorEl(null);
-    setExpoValue(index);
     const data = await dispatch(getAllPacientes());
     const pacientes = data;
     if (!pacientes) {
@@ -286,6 +294,16 @@ const Navbar = () => {
         SISTEMA DE HISTORIAS CLÍNICAS
       </Typography>
       <Toolbar className={classes.toolbar}>
+        <Tooltip title={mode === "dark" ? "Modo claro" : "Modo oscuro"}>
+          <IconButton
+            onClick={toggleColorMode}
+            color="inherit"
+            aria-label={mode === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            sx={{ mr: 1 }}
+          >
+            {mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
+          </IconButton>
+        </Tooltip>
         {user?.result ? (
           <div className={classes.profile}>
             <Avatar

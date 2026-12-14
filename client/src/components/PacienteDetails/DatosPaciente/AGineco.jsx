@@ -6,6 +6,7 @@ import {
   Button,
   Stack,
   Divider,
+  IconButton,
 } from "@mui/material/";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
@@ -14,7 +15,10 @@ import DatePicker from "@mui/lab/DatePicker";
 import { aginecoPaciente } from "../../../actions/pacientes";
 import { PacienteAGineco } from "../../../constants/pacienteAGineco";
 
+import CloseIcon from "@mui/icons-material/Close";
 import useStyles from "./styles";
+import useDictadoField from "../../../hooks/useDictadoField";
+import DictadoButton from "../../DictadoButton";
 
 const AGineco = ({ setBtnEstado, btnEstado }) => {
   const { paciente } = useSelector((state) => state.pacientes);
@@ -64,6 +68,24 @@ const AGineco = ({ setBtnEstado, btnEstado }) => {
     }
   };
 
+  const dictadoNotas = useDictadoField({
+    getValue: () => pacienteAGineco?.notas || "",
+    setValue: (next) => {
+      setPacienteAGineco({ ...pacienteAGineco, notas: next });
+      setBtnGrabar(false);
+    },
+  });
+
+  // Auto-guardar al modificar (debounce)
+  useEffect(() => {
+    if (btnGrabar || !pacienteAGineco) return;
+    const timer = setTimeout(() => {
+      dispatch(aginecoPaciente(pacienteAGineco, id));
+      setBtnGrabar(true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [pacienteAGineco, btnGrabar, dispatch, id]);
+
   if (!paciente) {
     return null;
   }
@@ -108,8 +130,11 @@ const AGineco = ({ setBtnEstado, btnEstado }) => {
         className={`${classes.root} ${classes.form}`}
         onSubmit={handleSubmit}
       >
-        <div style={{ width: "100%", textAlign: "center" }}>
-          <Typography variant="h6">Antecedentes Gineco-Obstétricos</Typography>
+        <div style={{ width: "100%", display: "flex", alignItems: "center" }}>
+          <Typography variant="h6" sx={{ flex: 1, textAlign: "center" }}>Antecedentes Gineco-Obstétricos</Typography>
+          <IconButton onClick={() => setBtnEstado({ ...btnEstado, btnAGineco: false })} aria-label="cerrar">
+            <CloseIcon />
+          </IconButton>
         </div>
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -341,8 +366,10 @@ const AGineco = ({ setBtnEstado, btnEstado }) => {
             onChange={handleChange}
           />
         </Stack>
+        <Stack direction="row" spacing={1} alignItems="center" style={{ width: "100%" }}>
         <TextField
           name="notas"
+                    inputRef={dictadoNotas.inputRef}
           variant="outlined"
           label="Notas"
           fullWidth
@@ -351,27 +378,13 @@ const AGineco = ({ setBtnEstado, btnEstado }) => {
           value={pacienteAGineco?.notas}
           onChange={handleChange}
         />
-
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={{ xs: 1, sm: 2, md: 4 }}
-        >
-          <Button
-            variant="contained"
-            color="primary"
-            type="submit"
-            disabled={btnGrabar}
-          >
-            Grabar
-          </Button>
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={() => setBtnEstado({ ...btnEstado, btnAGineco: false })}
-          >
-            Cerrar
-          </Button>
+          <DictadoButton
+            listening={dictadoNotas.listening}
+            onClick={dictadoNotas.toggle}
+            label="notas"
+          />
         </Stack>
+
       </form>
       <Divider style={{ margin: 10 }} />
     </Paper>

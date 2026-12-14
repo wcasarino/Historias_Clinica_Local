@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import fs from "fs";
 
 import PacienteDatos from "../models/pacienteDatos.js";
+import { buildStringArrayFilter } from "../helpers/searchFilters.js";
 
 export const allPacientes = async (req, res) => {
   console.log("Entro a allPacientes");
@@ -107,18 +108,21 @@ export const getPacientesBySearch = async (req, res) => {
     let busPra2 = { $exists: true };
     let busTags2 = { $exists: true };
 
-    if (diagnosticos.length > 0) {
-      busDx = { $in: diagnosticos.split(",") };
-      busDx2 = { $in: diagnosticos.split(",") };
+    const dxFilter = buildStringArrayFilter(diagnosticos);
+    if (dxFilter) {
+      busDx = dxFilter;
+      busDx2 = dxFilter;
     }
 
-    if (practicas.length > 0) {
-      busPra = { $in: practicas.split(",") };
-      busPra2 = { $in: practicas.split(",") };
+    const praFilter = buildStringArrayFilter(practicas);
+    if (praFilter) {
+      busPra = praFilter;
+      busPra2 = praFilter;
     }
 
-    if (tags.length > 0) {
-      busTags2 = { $in: tags.split(",") };
+    const tagsFilter = buildStringArrayFilter(tags);
+    if (tagsFilter) {
+      busTags2 = tagsFilter;
     }
 
     let pacientes = [];

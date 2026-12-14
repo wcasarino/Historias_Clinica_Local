@@ -40,6 +40,8 @@ import {
 import HCReducido from "../PDFs/HC/HCReducido";
 import useFileDownloader from "../../hooks/useFileDownloader";
 import useFileUploader from "../../hooks/useFileUploader";
+import useDictadoField from "../../hooks/useDictadoField";
+import DictadoButton from "../DictadoButton";
 
 const AtencionSection = () => {
   const { paciente } = useSelector((state) => state.pacientes);
@@ -75,6 +77,7 @@ const AtencionSection = () => {
 
   const classes = useStyles();
   const [atenciones, setAtenciones] = useState(paciente?.atenciones || []);
+  const [visibleCount, setVisibleCount] = useState(4);
   const [atencion, setAtencion] = useState({
     fecha: new Date(),
     notas: "",
@@ -94,6 +97,19 @@ const AtencionSection = () => {
   const [archivos, setArchivos] = useState(null);
   const [btnAte, setBtnAte] = useState(false);
   const [viewAteId, setViewAteId] = useState(0);
+  const dictadoAtencion = useDictadoField({
+    getValue: () => atencion?.notas || "",
+    setValue: (next) => {
+      setAtencion((prev) => ({ ...prev, notas: next }));
+      if (next) {
+        setBtnGrabar(false);
+        setBtnAte(true);
+      } else {
+        setBtnGrabar(true);
+        setBtnAte(false);
+      }
+    },
+  });
 
   const [downloadFile, downloaderComponentUI] = useFileDownloader();
   const download = (file) => downloadFile(file);
@@ -123,6 +139,7 @@ const AtencionSection = () => {
       setAtenciones(paciente?.atenciones);
       paciente.atenciones.map((c) => c._id === ateId && handleEdit(c));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paciente]);
 
   if (!paciente) {
@@ -451,7 +468,7 @@ const AtencionSection = () => {
           Atenciones registradas: <strong> {atenciones?.length} </strong>
         </Typography>
         {atenciones ? sortByFecha(atenciones) : null}
-        {atenciones.map((c, i) => (
+        {atenciones.slice(0, visibleCount).map((c, i) => (
           <Typography key={c._id} gutterBottom variant="subtitle1">
             {moment(c.fecha).format("DD-MM-YY h:mm a")} -{" "}
             <strong>
@@ -626,6 +643,16 @@ const AtencionSection = () => {
             </div>
           </Typography>
         ))}
+        {visibleCount < (atenciones?.length || 0) && (
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => setVisibleCount((prev) => prev + 4)}
+            style={{ marginTop: "8px" }}
+          >
+            Cargar Más
+          </Button>
+        )}
 
         <div ref={atencionesRef} />
       </Grid>
@@ -634,6 +661,7 @@ const AtencionSection = () => {
         <Stack
           direction={{ xs: "column", sm: "column", md: "row" }}
           spacing={{ xs: 1, sm: 2, md: 4 }}
+          alignItems="center"
         >
           <DateTimePicker
             className={classes.camposAtencion}
@@ -654,22 +682,45 @@ const AtencionSection = () => {
               accept="video/*,image/*,.pdf,.xlsx,.docx"
             />
           </form>
+          <Box
+            sx={{
+              px: 1.5,
+              py: 0.5,
+              borderRadius: 1,
+              bgcolor: atencionId ? "primary.main" : "success.main",
+              color: "common.white",
+              fontWeight: "bold",
+              fontSize: "0.875rem",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {atencionId
+              ? `Atención de ${moment(atencion.fecha).format("DD/MM/YYYY HH:mm")}`
+              : "Nueva Atención"}
+          </Box>
         </Stack>
 
-        <TextField
-          style={{ marginTop: "10px" }}
-          fullWidth
-          rows={4}
-          variant="outlined"
-          label="Atencion"
-          multiline
-          value={atencion.notas}
-          onChange={(e) => {
-            setAtencion({ ...atencion, notas: e.target.value });
-            e.target.value ? setBtnGrabar(false) : setBtnGrabar(true);
-            e.target.value ? setBtnAte(true) : setBtnAte(false);
-          }}
-        />
+        <Stack direction="row" spacing={1} alignItems="center" style={{ width: "100%", marginTop: "10px" }}>
+          <TextField
+            fullWidth
+            rows={4}
+            variant="outlined"
+            label="Atencion"
+            multiline
+            inputRef={dictadoAtencion.inputRef}
+            value={atencion.notas}
+            onChange={(e) => {
+              setAtencion({ ...atencion, notas: e.target.value });
+              e.target.value ? setBtnGrabar(false) : setBtnGrabar(true);
+              e.target.value ? setBtnAte(true) : setBtnAte(false);
+            }}
+          />
+          <DictadoButton
+            listening={dictadoAtencion.listening}
+            onClick={dictadoAtencion.toggle}
+            label="atención"
+          />
+        </Stack>
 
         <Stack
           direction={{ xs: "column", sm: "column", md: "row" }}

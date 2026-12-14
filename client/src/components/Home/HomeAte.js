@@ -153,6 +153,7 @@ const HomeAte = () => {
     if (anos?.length === 0) {
       buscarAnos();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -177,6 +178,7 @@ const HomeAte = () => {
         ","
       )}&practicas=${practicas.join(",")}`
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vista, search, tags, anomesStr, fechaAte1, diagnosticos, practicas]);
 
   if (!user?.result?.name) {

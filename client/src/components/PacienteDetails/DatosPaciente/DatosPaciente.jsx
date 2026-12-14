@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   TextField,
   Button,
@@ -7,12 +7,14 @@ import {
   Chip,
   Box,
   Stack,
+  IconButton,
   Divider,
 } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
-import FileBase from "react-file-base64";
+
 import { useParams } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
 
 import { updatePaciente } from "../../../actions/pacientes";
 import useStyles from "./styles";
@@ -27,6 +29,16 @@ const DatosPaciente = ({ setBtnEstado, btnEstado }) => {
   const [tagsAdd, setTagsAdd] = useState("");
 
   const [pacienteData, setPacienteData] = useState(paciente);
+
+  // Auto-guardar al modificar (debounce)
+  useEffect(() => {
+    if (btnGrabar || !pacienteData) return;
+    const timer = setTimeout(() => {
+      dispatch(updatePaciente(id, pacienteData));
+      setBtnGrabar(true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [pacienteData, btnGrabar, dispatch, id]);
 
   if (!paciente) {
     return null;
@@ -80,9 +92,14 @@ const DatosPaciente = ({ setBtnEstado, btnEstado }) => {
         className={`${classes.root} ${classes.form}`}
         onSubmit={handleSubmit}
       >
-        <Typography variant="h6" alignSelf="center">
-          Datos del Paciente
-        </Typography>
+        <div style={{ width: "100%", display: "flex", alignItems: "center" }}>
+          <Typography variant="h6" sx={{ flex: 1, textAlign: "center" }}>
+            Datos del Paciente
+          </Typography>
+          <IconButton onClick={() => setBtnEstado({ ...btnEstado, btnDatosPaciente: false })} aria-label="cerrar">
+            <CloseIcon />
+          </IconButton>
+        </div>
 
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -150,25 +167,6 @@ const DatosPaciente = ({ setBtnEstado, btnEstado }) => {
           </Button>
         </form>
 
-        <Button
-          className={classes.buttonSubmit}
-          variant="contained"
-          color="primary"
-          type="submit"
-          disabled={btnGrabar}
-        >
-          Grabar
-        </Button>
-        <Button
-          className={classes.buttonSubmit}
-          variant="contained"
-          color="secondary"
-          onClick={() =>
-            setBtnEstado({ ...btnEstado, btnDatosPaciente: false })
-          }
-        >
-          Cerrar
-        </Button>
       </form>
       <Divider style={{ margin: 10 }} />
     </Paper>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Paper,
   Typography,
@@ -6,6 +6,7 @@ import {
   Button,
   Stack,
   Divider,
+  IconButton,
 } from "@mui/material/";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
@@ -13,7 +14,10 @@ import { useParams } from "react-router-dom";
 import { ahabitosPaciente } from "../../../actions/pacientes";
 import { PacienteAHabitos } from "../../../constants/pacienteAHabitos";
 
+import CloseIcon from "@mui/icons-material/Close";
 import useStyles from "./styles";
+import useDictadoField from "../../../hooks/useDictadoField";
+import DictadoButton from "../../DictadoButton";
 
 const AHabitos = ({ setBtnEstado, btnEstado }) => {
   const { paciente } = useSelector((state) => state.pacientes);
@@ -24,6 +28,24 @@ const AHabitos = ({ setBtnEstado, btnEstado }) => {
   );
   const { id } = useParams();
   const [btnGrabar, setBtnGrabar] = useState(true);
+
+  const dictadoNotas = useDictadoField({
+    getValue: () => pacienteAHabitos?.notas || "",
+    setValue: (next) => {
+      setPacienteAHabitos({ ...pacienteAHabitos, notas: next });
+      setBtnGrabar(false);
+    },
+  });
+
+  // Auto-guardar al modificar (debounce)
+  useEffect(() => {
+    if (btnGrabar || !pacienteAHabitos) return;
+    const timer = setTimeout(() => {
+      dispatch(ahabitosPaciente(pacienteAHabitos, id));
+      setBtnGrabar(true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [pacienteAHabitos, btnGrabar, dispatch, id]);
 
   if (!paciente) {
     return null;
@@ -69,7 +91,12 @@ const AHabitos = ({ setBtnEstado, btnEstado }) => {
         className={`${classes.root} ${classes.form}`}
         onSubmit={handleSubmit}
       >
-        <Typography variant="h6">Hábitos</Typography>
+        <div style={{ width: "100%", display: "flex", alignItems: "center" }}>
+          <Typography variant="h6" sx={{ flex: 1, textAlign: "center" }}>Hábitos</Typography>
+          <IconButton onClick={() => setBtnEstado({ ...btnEstado, btnAHabitos: false })} aria-label="cerrar">
+            <CloseIcon />
+          </IconButton>
+        </div>
 
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -150,8 +177,10 @@ const AHabitos = ({ setBtnEstado, btnEstado }) => {
             onChange={handleChange}
           />
         </Stack>
+        <Stack direction="row" spacing={1} alignItems="center" style={{ width: "100%" }}>
         <TextField
           name="notas"
+                    inputRef={dictadoNotas.inputRef}
           variant="outlined"
           label="Notas"
           fullWidth
@@ -160,27 +189,13 @@ const AHabitos = ({ setBtnEstado, btnEstado }) => {
           value={pacienteAHabitos?.notas}
           onChange={handleChange}
         />
-
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={{ xs: 1, sm: 2, md: 4 }}
-        >
-          <Button
-            variant="contained"
-            color="primary"
-            type="submit"
-            disabled={btnGrabar}
-          >
-            Grabar
-          </Button>
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={() => setBtnEstado({ ...btnEstado, btnAHabitos: false })}
-          >
-            Cerrar
-          </Button>
+          <DictadoButton
+            listening={dictadoNotas.listening}
+            onClick={dictadoNotas.toggle}
+            label="notas"
+          />
         </Stack>
+
       </form>
       <Divider style={{ margin: 10 }} />
     </Paper>

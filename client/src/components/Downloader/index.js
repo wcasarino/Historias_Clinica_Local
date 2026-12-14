@@ -106,6 +106,7 @@ const DownloadItem = ({ name, idPaciente, IdAtencion, file, removeFile }) => {
           removeFile();
         }, 2000);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const formatBytes = (bytes) => `${(bytes / (1024 * 1024)).toFixed(2)} MB`;

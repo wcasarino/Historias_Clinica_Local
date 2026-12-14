@@ -1,4 +1,5 @@
 import PacienteDatos from "../models/pacienteDatos.js";
+import { buildStringArrayFilter, arrayMatchesAny } from "../helpers/searchFilters.js";
 
 export const getCalendarioTodo = async (req, res) => {
   console.log("Entro a getCalendarioTodo");
@@ -24,18 +25,21 @@ export const getCalendarioTodo = async (req, res) => {
     let busPra2 = { $exists: true };
     let busTags2 = { $exists: true };
 
-    if (diagnosticos.length > 0) {
-      busDx = { $in: diagnosticos.split(",") };
-      busDx2 = { $in: diagnosticos.split(",") };
+    const dxFilter = buildStringArrayFilter(diagnosticos);
+    if (dxFilter) {
+      busDx = dxFilter;
+      busDx2 = dxFilter;
     }
 
-    if (practicas.length > 0) {
-      busPra = { $in: practicas.split(",") };
-      busPra2 = { $in: practicas.split(",") };
+    const praFilter = buildStringArrayFilter(practicas);
+    if (praFilter) {
+      busPra = praFilter;
+      busPra2 = praFilter;
     }
 
-    if (tags.length > 0) {
-      busTags2 = { $in: tags.split(",") };
+    const tagsFilter = buildStringArrayFilter(tags);
+    if (tagsFilter) {
+      busTags2 = tagsFilter;
     }
 
     const pacientesAte = await PacienteDatos.find({
@@ -76,15 +80,9 @@ export const getCalendarioTodo = async (req, res) => {
 
       let resultDx = [];
 
-      if (diagnosticos.length > 0) {
-        const arrDx = diagnosticos.split(",");
+      if (diagnosticos && String(diagnosticos).length > 0) {
         Ates.forEach((valor) => {
-          const ateDx = valor.diagnosticos.filter((dx1) => {
-            return arrDx.find((a) => {
-              return dx1 === a;
-            });
-          });
-          if (ateDx.length > 0) {
+          if (arrayMatchesAny(valor.diagnosticos, diagnosticos)) {
             resultDx.push(valor);
           }
         });
@@ -92,15 +90,9 @@ export const getCalendarioTodo = async (req, res) => {
         resultDx = Ates;
       }
 
-      if (practicas.length > 0) {
-        const arrPra = practicas.split(",");
+      if (practicas && String(practicas).length > 0) {
         resultDx.forEach((valor) => {
-          const atePra = valor.practicas.filter((pra1) => {
-            return arrPra.find((a) => {
-              return pra1 === a;
-            });
-          });
-          if (atePra.length > 0) {
+          if (arrayMatchesAny(valor.practicas, practicas)) {
             resultFinal.push(valor);
           }
         });

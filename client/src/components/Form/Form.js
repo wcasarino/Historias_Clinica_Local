@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { TextField, Button, Typography, Paper, Stack } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
-import FileBase from "react-file-base64";
+
 import { useNavigate } from "react-router-dom";
 import swal from "sweetalert";
 
@@ -51,6 +51,7 @@ const Form = ({ currentId, setCurrentId }) => {
   useEffect(() => {
     if (!paciente?.dni) clear();
     if (paciente) setPacienteData(paciente);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paciente]);
 
   const fechaAteStrInicial = () => {

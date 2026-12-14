@@ -6,6 +6,7 @@ import {
   Button,
   Stack,
   Divider,
+  IconButton,
 } from "@mui/material/";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
@@ -14,7 +15,10 @@ import DatePicker from "@mui/lab/DatePicker";
 import { personaPaciente } from "../../../actions/pacientes";
 import { PacientePersona } from "../../../constants/pacientePersona";
 
+import CloseIcon from "@mui/icons-material/Close";
 import useStyles from "./styles";
+import useDictadoField from "../../../hooks/useDictadoField";
+import DictadoButton from "../../DictadoButton";
 
 const Personal = ({ setBtnEstado, btnEstado }) => {
   const { paciente } = useSelector((state) => state.pacientes);
@@ -32,6 +36,24 @@ const Personal = ({ setBtnEstado, btnEstado }) => {
       calcularEdad(pacientePersona?.fecha_nac);
     }
   }, [pacientePersona?.fecha_nac]);
+
+  const dictadoFamilograma = useDictadoField({
+    getValue: () => pacientePersona?.familograma || "",
+    setValue: (next) => {
+      setPacientePersona({ ...pacientePersona, familograma: next });
+      setBtnGrabar(false);
+    },
+  });
+
+  // Auto-guardar al modificar (debounce)
+  useEffect(() => {
+    if (btnGrabar || !pacientePersona) return;
+    const timer = setTimeout(() => {
+      dispatch(personaPaciente(pacientePersona, id));
+      setBtnGrabar(true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [pacientePersona, btnGrabar, dispatch, id]);
 
   if (!paciente) {
     return null;
@@ -145,7 +167,15 @@ const Personal = ({ setBtnEstado, btnEstado }) => {
         className={`${classes.root} ${classes.form}`}
         onSubmit={handleSubmit}
       >
-        <Typography variant="h6">Datos de la Persona</Typography>
+        <div style={{ width: "100%", display: "flex", alignItems: "center" }}>
+          <div style={{ flex: 1, textAlign: "center" }}>
+            <Typography variant="h6">Datos de la Persona</Typography>
+            {edad && <Typography variant="body2">Edad {edad}</Typography>}
+          </div>
+          <IconButton onClick={() => setBtnEstado({ ...btnEstado, btnPersona: false })} aria-label="cerrar">
+            <CloseIcon />
+          </IconButton>
+        </div>
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={{ xs: 1, sm: 2, md: 4 }}
@@ -218,8 +248,10 @@ const Personal = ({ setBtnEstado, btnEstado }) => {
           />
         </Stack>
 
+        <Stack direction="row" spacing={1} alignItems="center" style={{ width: "100%" }}>
         <TextField
           name="familograma"
+                    inputRef={dictadoFamilograma.inputRef}
           variant="outlined"
           label="Familograma"
           fullWidth
@@ -228,27 +260,13 @@ const Personal = ({ setBtnEstado, btnEstado }) => {
           value={pacientePersona?.familograma}
           onChange={handleChange}
         />
-
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={{ xs: 1, sm: 2, md: 4 }}
-        >
-          <Button
-            variant="contained"
-            color="primary"
-            type="submit"
-            disabled={btnGrabar}
-          >
-            Grabar
-          </Button>
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={() => setBtnEstado({ ...btnEstado, btnPersona: false })}
-          >
-            Cerrar
-          </Button>
+          <DictadoButton
+            listening={dictadoFamilograma.listening}
+            onClick={dictadoFamilograma.toggle}
+            label="familograma"
+          />
         </Stack>
+
       </form>
       <Divider style={{ margin: 10 }} />
     </Paper>

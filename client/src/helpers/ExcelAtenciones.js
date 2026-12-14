@@ -1,5 +1,4 @@
 import generateExcel from "zipcelx";
-import moment from 'moment';
 
 import { sortByFecha } from './Fechas'
 

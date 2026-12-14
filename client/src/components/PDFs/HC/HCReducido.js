@@ -3,7 +3,6 @@ import {
   Text,
   Font,
   Page,
-  View,
   Document,
   StyleSheet,
 } from '@react-pdf/renderer';
